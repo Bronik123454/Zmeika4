@@ -51,8 +51,36 @@ namespace Zmeika_Anohin
             exit.Size = new Size(200, 45);
             exit.Location = new Point(190, 300);
             Controls.Add(exit);
-            InitializeComponent();
 
+            play.Click += Play_Click;
+            settings.Click += Settings_Click;
+            records.Click += Records_Click;
+            exit.Click += Exit_Click;
+        }
+
+        private void Exit_Click(object sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void Records_Click(object sender, EventArgs e)
+        {
+            RecordsForm records = new RecordsForm();
+            records.ShowDialog();
+        }
+
+        private void Settings_Click(object sender, EventArgs e)
+        {
+            SettingsForm settings = new SettingsForm();
+            settings.ShowDialog();
+        }
+
+        private void Play_Click(object sender, EventArgs e)
+        {
+            MainForm game = new MainForm();
+            game.Show();
+            this.Hide();
+            game.FormClosed += (s, args) => this.Show();
         }
     }
 }
