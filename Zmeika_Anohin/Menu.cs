@@ -33,6 +33,24 @@ namespace Zmeika_Anohin
             play.Size = new Size(200, 45);
             play.Location = new Point(190, 120);
             Controls.Add(play);
+
+            Button settings = new Button();
+            settings.Text = "Настройки";
+            settings.Size = new Size(200, 45);
+            settings.Location = new Point(190, 180);
+            Controls.Add(settings);
+
+            Button records = new Button();
+            records.Text = "Рекорды";
+            records.Size = new Size(200, 45);
+            records.Location = new Point(190, 240);
+            Controls.Add(records);
+
+            Button exit = new Button();
+            exit.Text = "Выход";
+            exit.Size = new Size(200, 45);
+            exit.Location = new Point(190, 300);
+            Controls.Add(exit);
             InitializeComponent();
 
         }
