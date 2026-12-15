@@ -1,0 +1,10 @@
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Zmeika_Anohin.exe.config
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Zmeika_Anohin.exe
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Zmeika_Anohin.pdb
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.csproj.AssemblyReference.cache
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.Menu.resources
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.Properties.Resources.resources
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.csproj.GenerateResource.cache
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.csproj.CoreCompileInputs.cache
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.exe
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.pdb
