@@ -7,17 +7,21 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.IO;
+using System.Linq;
 
 namespace Zmeika_Anohin
 {
     public partial class MainForm : Form
     {
         Timer timer = new Timer();
+        Timer bonusTimer = new Timer();
 
         List<Point> snake = new List<Point>();
         List<Point> obstacles = new List<Point>();
 
         Point food;
+        Point bonus;
 
         Point portal1 = new Point(2, 2);
         Point portal2 = new Point(27, 17);
@@ -26,11 +30,20 @@ namespace Zmeika_Anohin
         int score = 0;
         int apples = 0;
 
-        int cellSize = 20;
+        int cellSize = 28;
         int width = 30;
         int height = 20;
 
         int level = 1;
+
+        int bonusType = 0;
+        int bonusTime = 0;
+        int effectTime = 0;
+
+        bool bonusActive = false;
+        bool ghostActive = false;
+
+        int normalSpeed = 150;
 
         bool gameOver = false;
         bool paused = false;
@@ -40,12 +53,20 @@ namespace Zmeika_Anohin
         Label applesLabel = new Label();
         Label helpLabel = new Label();
 
+        // Панель окончания игры
+        Panel gameOverPanel = new Panel();
+        Label gameOverLabel = new Label();
+        Label finalScoreLabel = new Label();
+
+        Button restartButton = new Button();
+        Button menuButton = new Button();
+
         Random random = new Random();
 
         public MainForm()
         {
             Text = "Змейка";
-            ClientSize = new Size(620, 490);
+            ClientSize = new Size(1000, 600);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.DarkSeaGreen;
 
@@ -71,8 +92,8 @@ namespace Zmeika_Anohin
             applesLabel.Font = new Font("Arial", 12, FontStyle.Bold);
 
             helpLabel.Text = "WASD или стрелки — движение | Space — пауза";
-            helpLabel.Location = new Point(10, 445);
-            helpLabel.Size = new Size(600, 30);
+            helpLabel.Location = new Point(20, 575);
+            helpLabel.Size = new Size(960, 25);
             helpLabel.Font = new Font("Arial", 10);
 
             Controls.Add(scoreLabel);
@@ -80,14 +101,66 @@ namespace Zmeika_Anohin
             Controls.Add(applesLabel);
             Controls.Add(helpLabel);
 
-            timer.Interval = 150;
+            // Панель окончания игры
+            gameOverPanel.Size = new Size(300, 190);
+            gameOverPanel.Location = new Point(350, 205);
+            gameOverPanel.BackColor = Color.WhiteSmoke;
+            gameOverPanel.BorderStyle = BorderStyle.FixedSingle;
+            gameOverPanel.Visible = false;
+
+            gameOverLabel.Text = "ИГРА ОКОНЧЕНА";
+            gameOverLabel.Font = new Font("Arial", 17, FontStyle.Bold);
+            gameOverLabel.TextAlign = ContentAlignment.MiddleCenter;
+            gameOverLabel.Location = new Point(10, 15);
+            gameOverLabel.Size = new Size(280, 35);
+
+            finalScoreLabel.Text = "Счёт: 0";
+            finalScoreLabel.Font = new Font("Arial", 13, FontStyle.Bold);
+            finalScoreLabel.TextAlign = ContentAlignment.MiddleCenter;
+            finalScoreLabel.Location = new Point(10, 55);
+            finalScoreLabel.Size = new Size(280, 30);
+
+            restartButton.Text = "Заново";
+            restartButton.Size = new Size(120, 40);
+            restartButton.Location = new Point(15, 120);
+            restartButton.Font = new Font("Arial", 11, FontStyle.Bold);
+            restartButton.Click += RestartButton_Click;
+
+            menuButton.Text = "В меню";
+            menuButton.Size = new Size(120, 40);
+            menuButton.Location = new Point(165, 120);
+            menuButton.Font = new Font("Arial", 11, FontStyle.Bold);
+            menuButton.Click += MenuButton_Click;
+
+            gameOverPanel.Controls.Add(gameOverLabel);
+            gameOverPanel.Controls.Add(finalScoreLabel);
+            gameOverPanel.Controls.Add(restartButton);
+            gameOverPanel.Controls.Add(menuButton);
+
+            Controls.Add(gameOverPanel);
+
+            timer.Interval = normalSpeed;
             timer.Tick += Timer_Tick;
+
+            bonusTimer.Interval = 1000;
+            bonusTimer.Tick += BonusTimer_Tick;
 
             StartGame();
         }
 
+        private void SaveRecord()
+        {
+            string path = Path.Combine(Application.StartupPath, "records.txt");
+            string record = score + ";" + apples + ";" + DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+            File.AppendAllText(path,record + Environment.NewLine);
+        }
         private void StartGame()
         {
+            timer.Stop();
+            bonusTimer.Stop();
+
+            gameOverPanel.Visible = false;
+
             snake.Clear();
 
             snake.Add(new Point(10, 10));
@@ -103,29 +176,39 @@ namespace Zmeika_Anohin
             gameOver = false;
             paused = false;
 
+            effectTime = 0;
+            ghostActive = false;
+            timer.Interval = normalSpeed;
+
             scoreLabel.Text = "Счёт: 0";
 
             LoadLevel();
 
             timer.Start();
+            bonusTimer.Start();
+
+            Invalidate();
         }
 
         private void LoadLevel()
         {
             obstacles.Clear();
 
-            // Возвращаем змейку на стартовую позицию
             int length = snake.Count;
             snake.Clear();
 
+            int startX = 15;
+
+            if (level == 3)
+                startX = 13;
+
             for (int i = 0; i < length; i++)
             {
-                snake.Add(new Point(15 - i, 10));
+                snake.Add(new Point(startX - i, 10));
             }
 
             direction = 0;
 
-            // Препятствия третьего уровня
             if (level == 3)
             {
                 for (int x = 5; x < 12; x++)
@@ -137,6 +220,12 @@ namespace Zmeika_Anohin
                 for (int y = 8; y < 13; y++)
                     obstacles.Add(new Point(15, y));
             }
+
+            ClearBonus();
+
+            effectTime = 0;
+            ghostActive = false;
+            timer.Interval = normalSpeed;
 
             levelLabel.Text = "Уровень: " + level;
 
@@ -150,17 +239,9 @@ namespace Zmeika_Anohin
         private void UpdateApplesLabel()
         {
             if (level == 1)
-            {
                 applesLabel.Text = "Яблоки: " + apples + "/15";
-            }
-            else if (level == 2)
-            {
-                applesLabel.Text = "Яблоки: " + apples + "/30";
-            }
             else
-            {
                 applesLabel.Text = "Яблоки: " + apples + "/30";
-            }
         }
 
         private void CreateFood()
@@ -176,6 +257,126 @@ namespace Zmeika_Anohin
                    obstacles.Contains(food) ||
                    (level == 3 &&
                    (food == portal1 || food == portal2)));
+        }
+
+        private void TryCreateBonus()
+        {
+            if (bonusActive)
+                return;
+
+            if (random.Next(0, 4) != 0)
+                return;
+
+            do
+            {
+                bonus = new Point(
+                    random.Next(0, width),
+                    random.Next(0, height)
+                );
+            }
+            while (snake.Contains(bonus) ||
+                   obstacles.Contains(bonus) ||
+                   bonus == food ||
+                   (level == 3 &&
+                   (bonus == portal1 || bonus == portal2)));
+
+            bonusType = random.Next(1, 5);
+
+            bonusTime = 8;
+            bonusActive = true;
+
+            Invalidate();
+        }
+
+        private void ClearBonus()
+        {
+            bonusActive = false;
+            bonusTime = 0;
+            bonusType = 0;
+
+            Invalidate();
+        }
+
+        private void BonusTimer_Tick(object sender, EventArgs e)
+        {
+            if (gameOver || paused)
+                return;
+
+            if (bonusActive)
+            {
+                bonusTime--;
+
+                if (bonusTime <= 0)
+                    ClearBonus();
+            }
+
+            if (effectTime > 0)
+            {
+                effectTime--;
+
+                if (effectTime <= 0)
+                {
+                    ghostActive = false;
+                    timer.Interval = normalSpeed;
+                }
+            }
+
+            Invalidate();
+        }
+
+        private void ApplyBonus(int type)
+        {
+            if (type == 1)
+            {
+                score += 50;
+                apples++;
+
+                scoreLabel.Text = "Счёт: " + score;
+
+                effectTime = 5;
+                timer.Interval = 100;
+            }
+            else if (type == 2)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    if (snake.Count > 3)
+                        snake.RemoveAt(snake.Count - 1);
+                }
+            }
+            else if (type == 3)
+            {
+                effectTime = 5;
+                ghostActive = false;
+                timer.Interval = 250;
+            }
+            else if (type == 4)
+            {
+                effectTime = 6;
+                ghostActive = true;
+            }
+        }
+
+        private bool CheckLevelProgress()
+        {
+            if (level == 1 && apples >= 15)
+            {
+                level = 2;
+
+
+                LoadLevel();
+                return true;
+            }
+
+            if (level == 2 && apples >= 30)
+            {
+                level = 3;
+
+                LoadLevel();
+                return true;
+            }
+
+            return false;
         }
 
         private void Timer_Tick(object sender, EventArgs e)
@@ -197,24 +398,15 @@ namespace Zmeika_Anohin
             if (direction == 3)
                 head.Y++;
 
-            // Первый уровень: переход через края
             if (level == 1)
             {
-                if (head.X < 0)
-                    head.X = width - 1;
-
-                if (head.X >= width)
-                    head.X = 0;
-
-                if (head.Y < 0)
-                    head.Y = height - 1;
-
-                if (head.Y >= height)
-                    head.Y = 0;
+                if (head.X < 0) head.X = width - 1;
+                if (head.X >= width) head.X = 0;
+                if (head.Y < 0) head.Y = height - 1;
+                if (head.Y >= height) head.Y = 0;
             }
             else
             {
-                // На втором и третьем уровнях стены смертельны
                 if (head.X < 0 || head.X >= width ||
                     head.Y < 0 || head.Y >= height)
                 {
@@ -223,7 +415,6 @@ namespace Zmeika_Anohin
                 }
             }
 
-            // Порталы третьего уровня
             if (level == 3)
             {
                 if (head == portal1)
@@ -233,21 +424,28 @@ namespace Zmeika_Anohin
             }
 
             bool eatFood = head == food;
+            bool eatBonus = bonusActive && head == bonus;
 
-            // Проверка столкновения со змейкой
-            for (int i = 0; i < snake.Count; i++)
+            int collectedBonusType = bonusType;
+
+            bool grow = eatFood ||
+                        (eatBonus && collectedBonusType == 1);
+
+            if (!ghostActive)
             {
-                if (head == snake[i])
+                for (int i = 0; i < snake.Count; i++)
                 {
-                    if (!eatFood && i == snake.Count - 1)
-                        continue;
+                    if (head == snake[i])
+                    {
+                        if (!grow && i == snake.Count - 1)
+                            continue;
 
-                    EndGame();
-                    return;
+                        EndGame();
+                        return;
+                    }
                 }
             }
 
-            // Проверка препятствий
             if (obstacles.Contains(head))
             {
                 EndGame();
@@ -256,6 +454,9 @@ namespace Zmeika_Anohin
 
             snake.Insert(0, head);
 
+            if (!grow)
+                snake.RemoveAt(snake.Count - 1);
+
             if (eatFood)
             {
                 score += 10;
@@ -263,40 +464,28 @@ namespace Zmeika_Anohin
 
                 scoreLabel.Text = "Счёт: " + score;
 
-                // Переход на второй уровень
-                if (level == 1 && apples >= 15)
-                {
-                    level = 2;
-
-                    MessageBox.Show(
-                        "Ты съел 15 яблок!\nПереход на второй уровень.",
-                        "Новый уровень"
-                    );
-
-                    LoadLevel();
-                    return;
-                }
-
-                // Переход на третий уровень
-                if (level == 2 && apples >= 30)
-                {
-                    level = 3;
-
-                    MessageBox.Show(
-                        "Ты съел 30 яблок!\nПереход на третий уровень.",
-                        "Новый уровень"
-                    );
-
-                    LoadLevel();
-                    return;
-                }
-
                 UpdateApplesLabel();
+
                 CreateFood();
+                TryCreateBonus();
+
+                if (CheckLevelProgress())
+                    return;
             }
-            else
+
+            if (eatBonus)
             {
-                snake.RemoveAt(snake.Count - 1);
+                ClearBonus();
+
+                ApplyBonus(collectedBonusType);
+
+                if (collectedBonusType == 1)
+                {
+                    UpdateApplesLabel();
+
+                    if (CheckLevelProgress())
+                        return;
+                }
             }
 
             Invalidate();
@@ -309,48 +498,77 @@ namespace Zmeika_Anohin
                 paused = !paused;
 
                 if (paused)
+                {
                     timer.Stop();
+                    bonusTimer.Stop();
+                }
                 else
+                {
                     timer.Start();
+                    bonusTimer.Start();
+                }
             }
 
-            if (e.KeyCode == Keys.Right || e.KeyCode == Keys.D)
+            if (!gameOver)
             {
-                if (direction != 1)
-                    direction = 0;
+                if (e.KeyCode == Keys.Right || e.KeyCode == Keys.D)
+                {
+                    if (direction != 1)
+                        direction = 0;
+                }
+                else if (e.KeyCode == Keys.Left || e.KeyCode == Keys.A)
+                {
+                    if (direction != 0)
+                        direction = 1;
+                }
+                else if (e.KeyCode == Keys.Up || e.KeyCode == Keys.W)
+                {
+                    if (direction != 3)
+                        direction = 2;
+                }
+                else if (e.KeyCode == Keys.Down || e.KeyCode == Keys.S)
+                {
+                    if (direction != 2)
+                        direction = 3;
+                }
             }
-            else if (e.KeyCode == Keys.Left || e.KeyCode == Keys.A)
-            {
-                if (direction != 0)
-                    direction = 1;
-            }
-            else if (e.KeyCode == Keys.Up || e.KeyCode == Keys.W)
-            {
-                if (direction != 3)
-                    direction = 2;
-            }
-            else if (e.KeyCode == Keys.Down || e.KeyCode == Keys.S)
-            {
-                if (direction != 2)
-                    direction = 3;
-            }
-
-            if (e.KeyCode == Keys.Enter && gameOver)
-                StartGame();
 
             base.OnKeyDown(e);
         }
 
+        // Показываем экран окончания игры
         private void EndGame()
         {
             gameOver = true;
-            timer.Stop();
 
-            MessageBox.Show(
-                "Игра окончена!\nСчёт: " + score +
-                "\nСъедено яблок: " + apples,
-                "Конец игры"
-            );
+            timer.Stop();
+            bonusTimer.Stop();
+            SaveRecord();
+
+            finalScoreLabel.Text =
+                "Счёт: " + score + " | Яблоки: " + apples;
+
+            gameOverPanel.Visible = true;
+            gameOverPanel.BringToFront();
+
+            restartButton.Focus();
+
+            Invalidate();
+        }
+
+        // Начать игру заново
+        private void RestartButton_Click(object sender, EventArgs e)
+        {
+            StartGame();
+        }
+
+        // Вернуться в главное меню
+        private void MenuButton_Click(object sender, EventArgs e)
+        {
+            timer.Stop();
+            bonusTimer.Stop();
+
+            Close();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -359,7 +577,7 @@ namespace Zmeika_Anohin
 
             Graphics g = e.Graphics;
 
-            // Игровая сетка
+            // Сетка
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -418,26 +636,75 @@ namespace Zmeika_Anohin
                 );
             }
 
-            // Яблоко
-            Image apple = Image.FromFile("Textures/apple.png");
-            g.DrawImage(
-                apple,
+            // Обычное яблоко
+            g.FillEllipse(
+                Brushes.Red,
                 food.X * cellSize,
                 food.Y * cellSize + 35,
-                cellSize,
-                cellSize
+                cellSize - 1,
+                cellSize - 1
             );
+
+            // Бонусы
+            if (bonusActive)
+            {
+                Brush bonusBrush = Brushes.Gold;
+                string symbol = "★";
+
+                if (bonusType == 1)
+                {
+                    bonusBrush = Brushes.Gold;
+                    symbol = "★";
+                }
+                else if (bonusType == 2)
+                {
+                    bonusBrush = Brushes.Gray;
+                    symbol = "✂";
+                }
+                else if (bonusType == 3)
+                {
+                    bonusBrush = Brushes.DeepSkyBlue;
+                    symbol = "❄";
+                }
+                else if (bonusType == 4)
+                {
+                    bonusBrush = Brushes.MediumPurple;
+                    symbol = "G";
+                }
+
+                g.FillEllipse(
+                    bonusBrush,
+                    bonus.X * cellSize,
+                    bonus.Y * cellSize + 35,
+                    cellSize - 1,
+                    cellSize - 1
+                );
+
+                using (Font bonusFont = new Font("Arial", 12, FontStyle.Bold))
+                {
+                    g.DrawString(
+                        symbol,
+                        bonusFont,
+                        Brushes.White,
+                        bonus.X * cellSize,
+                        bonus.Y * cellSize + 35
+                    );
+                }
+            }
 
             // Пауза
             if (paused)
             {
-                g.DrawString(
-                    "ПАУЗА",
-                    new Font("Arial", 30, FontStyle.Bold),
-                    Brushes.Black,
-                    220,
-                    200
-                );
+                using (Font pauseFont = new Font("Arial", 30, FontStyle.Bold))
+                {
+                    g.DrawString(
+                        "ПАУЗА",
+                        pauseFont,
+                        Brushes.Black,
+                        220,
+                        200
+                    );
+                }
             }
         }
     }
