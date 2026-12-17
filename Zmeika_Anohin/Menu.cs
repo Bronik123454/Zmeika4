@@ -13,7 +13,7 @@ namespace Zmeika_Anohin
 {
     public partial class Menu : Form
     {
-private int selectedLevel = 1;
+        private int selectedLevel = 1;
         private Label levelValue;
 
         public Menu()
@@ -38,25 +38,23 @@ private int selectedLevel = 1;
                 BackgroundImageLayout = ImageLayout.Stretch;
             }
 
-            // Заголовок выбора уровня.
-            PictureBox levelHeader = CreateTexturePictureBox(
-                "level_header.png", 300, 150, 400, 69);
-            Controls.Add(levelHeader);
 
             // Деревянная панель с номером уровня.
             PictureBox levelPanel = CreateTexturePictureBox(
-                "level_panel.png", 380, 224, 240, 65);
+                "level_panel.png", 380, 250, 240, 65);
             Controls.Add(levelPanel);
 
             // Текст размещается поверх деревянной панели.
             levelValue = new Label();
             levelValue.Text = "УРОВЕНЬ 1";
-            levelValue.Font = new Font("Consolas", 16, FontStyle.Bold);
+            levelValue.Font = new Font("Consolas", 20, FontStyle.Bold);
+            levelValue.Location = new Point(600, 225);
             levelValue.ForeColor = Color.White;
             levelValue.BackColor = Color.Transparent;
             levelValue.Dock = DockStyle.Fill;
             levelValue.TextAlign = ContentAlignment.MiddleCenter;
             levelValue.Parent = levelPanel;
+            levelValue.Padding = new Padding(20, 8, 0, 0);
             levelValue.BringToFront();
 
             // Стрелка влево.
@@ -64,14 +62,14 @@ private int selectedLevel = 1;
                 "level_left_normal.png",
                 "level_left_hover.png",
                 "level_left_pressed.png",
-                "◀", 318, 224, 62, 65);
+                "◀", 318, 250, 62, 65);
 
             // Стрелка вправо.
             Button rightArrow = CreateTextureButton(
                 "level_right_normal.png",
                 "level_right_hover.png",
                 "level_right_pressed.png",
-                "▶", 620, 224, 62, 65);
+                "▶", 620, 250, 62, 65);
 
             Controls.Add(leftArrow);
             Controls.Add(rightArrow);
@@ -100,28 +98,28 @@ private int selectedLevel = 1;
                 "new_game_normal.png",
                 "new_game_hover.png",
                 "new_game_pressed.png",
-                "НОВАЯ ИГРА", 300, 295, 400, 55);
+                "НОВАЯ ИГРА", 300, 325, 400, 60);
 
             // Кнопка «Настройки».
             Button settings = CreateTextureButton(
                 "settings_normal.png",
                 "settings_hover.png",
                 "settings_pressed.png",
-                "НАСТРОЙКИ", 300, 360, 400, 55);
+                "НАСТРОЙКИ", 300, 390, 400, 80);
 
             // Кнопка «Рекорды».
             Button records = CreateTextureButton(
                 "records_normal.png",
                 "records_hover.png",
                 "records_pressed.png",
-                "РЕКОРДЫ", 300, 425, 400, 55);
+                "РЕКОРДЫ", 300, 455, 400, 80);
 
             // Кнопка «Выход».
             Button exit = CreateTextureButton(
                 "exit_normal.png",
                 "exit_hover.png",
                 "exit_pressed.png",
-                "ВЫХОД", 300, 490, 400, 55);
+                "ВЫХОД", 300, 520, 400, 80);
 
             Controls.Add(play);
             Controls.Add(settings);
