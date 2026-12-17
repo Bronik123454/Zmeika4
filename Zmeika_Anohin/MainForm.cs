@@ -32,7 +32,7 @@ namespace Zmeika_Anohin
 
         int cellSize = 28;
         int width = 30;
-        int height = 20;
+        int height = 19;
 
         int level = 1;
         int selectedLevel = 1;
@@ -232,7 +232,7 @@ namespace Zmeika_Anohin
                     obstacles.Add(new Point(x, 13));
 
                 for (int y = 8; y < 13; y++)
-                    obstacles.Add(new Point(15, y));
+                    obstacles.Add(new Point(20, y));
             }
 
             ClearBonus();
@@ -710,12 +710,12 @@ namespace Zmeika_Anohin
 
             if (paused)
             {
-                DrawBlurredGame(g);
-
-                using (SolidBrush overlay = new SolidBrush(Color.FromArgb(110, 0, 0, 0)))
+                g.Clear(Color.FromArgb(65, 85, 65));
+                
+                using(SolidBrush overlay = new SolidBrush(Color.FromArgb(100,0,0,0)))
                 {
-                    g.FillRectangle(overlay, 0, 0, ClientSize.Width, ClientSize.Height);
-                }
+                    g.FillRectangle(overlay,0,0,ClientSize.Width, ClientSize.Height);
+                }    
 
                 using (Font pauseFont = new Font("Arial", 42, FontStyle.Bold))
                 {
@@ -725,9 +725,17 @@ namespace Zmeika_Anohin
                     float y = (ClientSize.Height - textSize.Height) / 2;
                     g.DrawString(pauseText, pauseFont, Brushes.White, x, y);
                 }
+                scoreLabel.Visible = false;
+                levelLabel.Visible = false;
+                applesLabel.Visible = false;
+                helpLabel.Visible = false;
             }
             else
             {
+                scoreLabel.Visible = true;
+                levelLabel.Visible = true;
+                applesLabel.Visible = true;
+                helpLabel.Visible = true;
                 DrawGame(g);
             }
         }
