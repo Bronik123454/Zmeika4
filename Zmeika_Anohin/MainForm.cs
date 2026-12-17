@@ -35,6 +35,7 @@ namespace Zmeika_Anohin
         int height = 20;
 
         int level = 1;
+        int selectedLevel = 1;
 
         int bonusType = 0;
         int bonusTime = 0;
@@ -63,8 +64,14 @@ namespace Zmeika_Anohin
 
         Random random = new Random();
 
-        public MainForm()
+        public MainForm() : this(1)
         {
+        }
+
+        public MainForm(int chosenLevel)
+        {
+            selectedLevel = chosenLevel;
+
             Text = "Змейка";
             ClientSize = new Size(1000, 600);
             StartPosition = FormStartPosition.CenterScreen;
@@ -138,7 +145,7 @@ namespace Zmeika_Anohin
             gameOverPanel.Controls.Add(menuButton);
 
             Controls.Add(gameOverPanel);
-
+            this.KeyPreview = true;
             timer.Interval = normalSpeed;
             timer.Tick += Timer_Tick;
 
@@ -152,7 +159,7 @@ namespace Zmeika_Anohin
         {
             string path = Path.Combine(Application.StartupPath, "records.txt");
             string record = score + ";" + apples + ";" + DateTime.Now.ToString("dd.MM.yyyy HH:mm");
-            File.AppendAllText(path,record + Environment.NewLine);
+            File.AppendAllText(path, record + Environment.NewLine);
         }
         private void StartGame()
         {
@@ -169,7 +176,14 @@ namespace Zmeika_Anohin
 
             score = 0;
             apples = 0;
-            level = 1;
+            level = selectedLevel;
+
+            if (level == 1)
+                normalSpeed = 150;
+            else if (level == 2)
+                normalSpeed = 125;
+            else
+                normalSpeed = 100;
 
             direction = 0;
 
@@ -238,10 +252,7 @@ namespace Zmeika_Anohin
 
         private void UpdateApplesLabel()
         {
-            if (level == 1)
-                applesLabel.Text = "Яблоки: " + apples + "/15";
-            else
-                applesLabel.Text = "Яблоки: " + apples + "/30";
+            applesLabel.Text = "Яблоки: " + apples;
         }
 
         private void CreateFood()
@@ -357,28 +368,6 @@ namespace Zmeika_Anohin
             }
         }
 
-        private bool CheckLevelProgress()
-        {
-            if (level == 1 && apples >= 15)
-            {
-                level = 2;
-
-
-                LoadLevel();
-                return true;
-            }
-
-            if (level == 2 && apples >= 30)
-            {
-                level = 3;
-
-                LoadLevel();
-                return true;
-            }
-
-            return false;
-        }
-
         private void Timer_Tick(object sender, EventArgs e)
         {
             if (gameOver || paused)
@@ -469,8 +458,6 @@ namespace Zmeika_Anohin
                 CreateFood();
                 TryCreateBonus();
 
-                if (CheckLevelProgress())
-                    return;
             }
 
             if (eatBonus)
@@ -483,8 +470,6 @@ namespace Zmeika_Anohin
                 {
                     UpdateApplesLabel();
 
-                    if (CheckLevelProgress())
-                        return;
                 }
             }
 
@@ -493,23 +478,34 @@ namespace Zmeika_Anohin
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Space && !gameOver)
+            // Пауза по Space
+            if (e.KeyCode == Keys.Space)
             {
-                paused = !paused;
+                if (!gameOver)
+                {
+                    paused = !paused;
 
-                if (paused)
-                {
-                    timer.Stop();
-                    bonusTimer.Stop();
+                    if (paused)
+                    {
+                        timer.Stop();
+                        bonusTimer.Stop();
+                    }
+                    else
+                    {
+                        timer.Start();
+
+                        if (bonusActive || effectTime > 0)
+                            bonusTimer.Start();
+                    }
+
+                    Invalidate();
                 }
-                else
-                {
-                    timer.Start();
-                    bonusTimer.Start();
-                }
+
+                return;
             }
 
-            if (!gameOver)
+            // Управление змейкой
+            if (!gameOver && !paused)
             {
                 if (e.KeyCode == Keys.Right || e.KeyCode == Keys.D)
                 {
@@ -571,11 +567,8 @@ namespace Zmeika_Anohin
             Close();
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        private void DrawGame(Graphics g)
         {
-            base.OnPaint(e);
-
-            Graphics g = e.Graphics;
 
             // Сетка
             for (int y = 0; y < height; y++)
@@ -692,19 +685,50 @@ namespace Zmeika_Anohin
                 }
             }
 
-            // Пауза
+        }
+
+        private void DrawBlurredGame(Graphics g)
+        {
+            using (Bitmap smallImage = new Bitmap(100, 60))
+            using (Graphics smallGraphics = Graphics.FromImage(smallImage))
+            {
+                smallGraphics.Clear(BackColor);
+                smallGraphics.ScaleTransform(0.1f, 0.1f);
+                DrawGame(smallGraphics);
+
+                g.InterpolationMode =
+                    System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+
+                g.DrawImage(smallImage, 0, 0, ClientSize.Width, ClientSize.Height);
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Graphics g = e.Graphics;
+
             if (paused)
             {
-                using (Font pauseFont = new Font("Arial", 30, FontStyle.Bold))
+                DrawBlurredGame(g);
+
+                using (SolidBrush overlay = new SolidBrush(Color.FromArgb(110, 0, 0, 0)))
                 {
-                    g.DrawString(
-                        "ПАУЗА",
-                        pauseFont,
-                        Brushes.Black,
-                        220,
-                        200
-                    );
+                    g.FillRectangle(overlay, 0, 0, ClientSize.Width, ClientSize.Height);
                 }
+
+                using (Font pauseFont = new Font("Arial", 42, FontStyle.Bold))
+                {
+                    string pauseText = "ПАУЗА";
+                    SizeF textSize = g.MeasureString(pauseText, pauseFont);
+                    float x = (ClientSize.Width - textSize.Width) / 2;
+                    float y = (ClientSize.Height - textSize.Height) / 2;
+                    g.DrawString(pauseText, pauseFont, Brushes.White, x, y);
+                }
+            }
+            else
+            {
+                DrawGame(g);
             }
         }
     }
