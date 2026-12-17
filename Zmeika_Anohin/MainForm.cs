@@ -64,6 +64,15 @@ namespace Zmeika_Anohin
 
         Random random = new Random();
 
+        // Текстуры игрового поля
+        Bitmap grassTexture;
+        Bitmap dirtTexture;
+        Bitmap stoneTexture;
+        Bitmap snakeTexture;
+        Bitmap snakeHeadTexture;
+        Bitmap appleTexture;
+        Bitmap portalTexture;
+
         public MainForm() : this(1)
         {
         }
@@ -75,7 +84,7 @@ namespace Zmeika_Anohin
             Text = "Змейка";
             ClientSize = new Size(1000, 600);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.DarkSeaGreen;
+            BackColor = Color.FromArgb(91, 61, 35);
 
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -102,6 +111,33 @@ namespace Zmeika_Anohin
             helpLabel.Location = new Point(20, 575);
             helpLabel.Size = new Size(960, 25);
             helpLabel.Font = new Font("Arial", 10);
+
+            // Оформление верхней панели в блочном стиле
+            // Деревянные панели интерфейса
+            scoreLabel.BackColor = Color.FromArgb(115, 72, 35);
+            levelLabel.BackColor = Color.FromArgb(115, 72, 35);
+            applesLabel.BackColor = Color.FromArgb(115, 72, 35);
+            scoreLabel.ForeColor = Color.White;
+            levelLabel.ForeColor = Color.White;
+            applesLabel.ForeColor = Color.White;
+            scoreLabel.TextAlign = ContentAlignment.MiddleCenter;
+            levelLabel.TextAlign = ContentAlignment.MiddleCenter;
+            applesLabel.TextAlign = ContentAlignment.MiddleCenter;
+            scoreLabel.Font = new Font("Consolas", 12, FontStyle.Bold);
+            levelLabel.Font = new Font("Consolas", 12, FontStyle.Bold);
+            applesLabel.Font = new Font("Consolas", 12, FontStyle.Bold);
+            scoreLabel.Size = new Size(180, 30);
+            levelLabel.Size = new Size(180, 30);
+            applesLabel.Size = new Size(180, 30);
+            scoreLabel.Location = new Point(190, 3);
+            levelLabel.Location = new Point(410, 3);
+            applesLabel.Location = new Point(630, 3);
+            scoreLabel.BorderStyle = BorderStyle.Fixed3D;
+            levelLabel.BorderStyle = BorderStyle.Fixed3D;
+            applesLabel.BorderStyle = BorderStyle.Fixed3D;
+            helpLabel.ForeColor = Color.White;
+            helpLabel.BackColor = Color.FromArgb(91, 61, 35);
+            helpLabel.TextAlign = ContentAlignment.MiddleCenter;
 
             Controls.Add(scoreLabel);
             Controls.Add(levelLabel);
@@ -145,6 +181,7 @@ namespace Zmeika_Anohin
             gameOverPanel.Controls.Add(menuButton);
 
             Controls.Add(gameOverPanel);
+            LoadTextures();
             this.KeyPreview = true;
             timer.Interval = normalSpeed;
             timer.Tick += Timer_Tick;
@@ -567,76 +604,124 @@ namespace Zmeika_Anohin
             Close();
         }
 
+        private void LoadTextures()
+        {
+            string folder = Path.Combine(Application.StartupPath, "Textures");
+
+            try
+            {
+                grassTexture = new Bitmap(Path.Combine(folder, "grass.png"));
+                dirtTexture = new Bitmap(Path.Combine(folder, "dirt.png"));
+                stoneTexture = new Bitmap(Path.Combine(folder, "stone.png"));
+                snakeTexture = new Bitmap(Path.Combine(folder, "snake.png"));
+                snakeHeadTexture = new Bitmap(Path.Combine(folder, "snake_head.png"));
+                appleTexture = new Bitmap(Path.Combine(folder, "apple.png"));
+                portalTexture = new Bitmap(Path.Combine(folder, "portal.png"));
+            }
+            catch
+            {
+                MessageBox.Show("Не найдены текстуры! Проверь папку Textures рядом с игрой.",
+                    "Текстуры", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private int GetBoardX()
+        {
+            return (ClientSize.Width - width * cellSize) / 2;
+        }
+
+        private int GetBoardY()
+        {
+            return 35;
+        }
+
+        private void DrawTile(Graphics g, Bitmap texture, Point cell, Brush fallback)
+        {
+            int x = GetBoardX() + cell.X * cellSize;
+            int y = GetBoardY() + cell.Y * cellSize;
+
+            if (texture != null)
+                g.DrawImage(texture, x, y, cellSize, cellSize);
+            else
+                g.FillRectangle(fallback, x, y, cellSize, cellSize);
+        }
+
         private void DrawGame(Graphics g)
         {
+            int boardX = GetBoardX();
+            int boardY = GetBoardY();
+            int boardWidth = width * cellSize;
+            int boardHeight = height * cellSize;
+            int border = 8;
 
-            // Сетка
+            // Земляная рамка вокруг поля
+            if (dirtTexture != null)
+            {
+                g.DrawImage(dirtTexture, boardX - border, boardY - border,
+                    boardWidth + border * 2, border);
+                g.DrawImage(dirtTexture, boardX - border, boardY + boardHeight,
+                    boardWidth + border * 2, border);
+                g.DrawImage(dirtTexture, boardX - border, boardY,
+                    border, boardHeight);
+                g.DrawImage(dirtTexture, boardX + boardWidth, boardY,
+                    border, boardHeight);
+            }
+            else
+            {
+                using (SolidBrush dirtBrush = new SolidBrush(Color.SaddleBrown))
+                    g.FillRectangle(dirtBrush, boardX - border, boardY - border,
+                        boardWidth + border * 2, boardHeight + border * 2);
+            }
+
+            // Верхний травяной край рамки
+            if (grassTexture != null)
+            {
+                g.DrawImage(grassTexture, boardX - border, boardY - border,
+                    boardWidth + border * 2, 8);
+            }
+
+            // Травяные блоки игрового поля
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
                 {
-                    g.DrawRectangle(
-                        Pens.Gray,
-                        x * cellSize,
-                        y * cellSize + 35,
-                        cellSize,
-                        cellSize
-                    );
+                    DrawTile(g, grassTexture, new Point(x, y), Brushes.ForestGreen);
                 }
             }
 
-            // Препятствия
-            foreach (Point block in obstacles)
+            // Убрали яркую сетку: оставили тонкие тёмные границы блоков
+            using (Pen gridPen = new Pen(Color.FromArgb(22, 20, 35, 15), 1))
             {
-                g.FillRectangle(
-                    Brushes.Gray,
-                    block.X * cellSize,
-                    block.Y * cellSize + 35,
-                    cellSize - 1,
-                    cellSize - 1
-                );
+                for (int x = 0; x <= width; x++)
+                    g.DrawLine(gridPen, boardX + x * cellSize, boardY,
+                        boardX + x * cellSize, boardY + boardHeight);
+                for (int y = 0; y <= height; y++)
+                    g.DrawLine(gridPen, boardX, boardY + y * cellSize,
+                        boardX + boardWidth, boardY + y * cellSize);
             }
+
+            // Каменные препятствия
+            foreach (Point block in obstacles)
+                DrawTile(g, stoneTexture, block, Brushes.Gray);
 
             // Порталы
             if (level == 3)
             {
-                g.FillEllipse(
-                    Brushes.Blue,
-                    portal1.X * cellSize,
-                    portal1.Y * cellSize + 35,
-                    cellSize - 1,
-                    cellSize - 1
-                );
-
-                g.FillEllipse(
-                    Brushes.Blue,
-                    portal2.X * cellSize,
-                    portal2.Y * cellSize + 35,
-                    cellSize - 1,
-                    cellSize - 1
-                );
+                DrawTile(g, portalTexture, portal1, Brushes.Blue);
+                DrawTile(g, portalTexture, portal2, Brushes.Blue);
             }
 
             // Змейка
-            foreach (Point part in snake)
+            for (int i = 0; i < snake.Count; i++)
             {
-                g.FillRectangle(
-                    Brushes.DarkGreen,
-                    part.X * cellSize,
-                    part.Y * cellSize + 35,
-                    cellSize - 1,
-                    cellSize - 1
-                );
+                if (i == 0)
+                    DrawTile(g, snakeHeadTexture, snake[i], Brushes.LimeGreen);
+                else
+                    DrawTile(g, snakeTexture, snake[i], Brushes.DarkGreen);
             }
 
-            // Обычное яблоко
-            g.FillEllipse(
-                Brushes.Red,
-                food.X * cellSize,
-                food.Y * cellSize + 35,
-                cellSize - 1,
-                cellSize - 1
-            );
+            // Яблоко
+            DrawTile(g, appleTexture, food, Brushes.Red);
 
             // Бонусы
             if (bonusActive)
@@ -644,47 +729,19 @@ namespace Zmeika_Anohin
                 Brush bonusBrush = Brushes.Gold;
                 string symbol = "★";
 
-                if (bonusType == 1)
-                {
-                    bonusBrush = Brushes.Gold;
-                    symbol = "★";
-                }
-                else if (bonusType == 2)
-                {
-                    bonusBrush = Brushes.Gray;
-                    symbol = "✂";
-                }
-                else if (bonusType == 3)
-                {
-                    bonusBrush = Brushes.DeepSkyBlue;
-                    symbol = "❄";
-                }
-                else if (bonusType == 4)
-                {
-                    bonusBrush = Brushes.MediumPurple;
-                    symbol = "G";
-                }
+                if (bonusType == 1) { bonusBrush = Brushes.Gold; symbol = "★"; }
+                else if (bonusType == 2) { bonusBrush = Brushes.Gray; symbol = "✂"; }
+                else if (bonusType == 3) { bonusBrush = Brushes.DeepSkyBlue; symbol = "❄"; }
+                else if (bonusType == 4) { bonusBrush = Brushes.MediumPurple; symbol = "G"; }
 
-                g.FillEllipse(
-                    bonusBrush,
-                    bonus.X * cellSize,
-                    bonus.Y * cellSize + 35,
-                    cellSize - 1,
-                    cellSize - 1
-                );
+                int bx = boardX + bonus.X * cellSize;
+                int by = boardY + bonus.Y * cellSize;
+                g.FillRectangle(bonusBrush, bx + 2, by + 2, cellSize - 4, cellSize - 4);
+                g.DrawRectangle(Pens.Black, bx + 2, by + 2, cellSize - 4, cellSize - 4);
 
                 using (Font bonusFont = new Font("Arial", 12, FontStyle.Bold))
-                {
-                    g.DrawString(
-                        symbol,
-                        bonusFont,
-                        Brushes.White,
-                        bonus.X * cellSize,
-                        bonus.Y * cellSize + 35
-                    );
-                }
+                    g.DrawString(symbol, bonusFont, Brushes.White, bx + 5, by + 4);
             }
-
         }
 
         private void DrawBlurredGame(Graphics g)
@@ -711,11 +768,11 @@ namespace Zmeika_Anohin
             if (paused)
             {
                 g.Clear(Color.FromArgb(65, 85, 65));
-                
-                using(SolidBrush overlay = new SolidBrush(Color.FromArgb(100,0,0,0)))
+
+                using (SolidBrush overlay = new SolidBrush(Color.FromArgb(100, 0, 0, 0)))
                 {
-                    g.FillRectangle(overlay,0,0,ClientSize.Width, ClientSize.Height);
-                }    
+                    g.FillRectangle(overlay, 0, 0, ClientSize.Width, ClientSize.Height);
+                }
 
                 using (Font pauseFont = new Font("Arial", 42, FontStyle.Bold))
                 {
