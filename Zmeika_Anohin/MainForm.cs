@@ -239,6 +239,7 @@ namespace Zmeika_Anohin
             bonusTimer.Start();
 
             Invalidate();
+            this.ActiveControl = null;
         }
 
         private void LoadLevel()
@@ -537,6 +538,8 @@ namespace Zmeika_Anohin
 
                     Invalidate();
                 }
+                e.Handled = true;
+                e.SuppressKeyPress = true;
 
                 return;
             }
@@ -593,6 +596,7 @@ namespace Zmeika_Anohin
         private void RestartButton_Click(object sender, EventArgs e)
         {
             StartGame();
+            this.ActiveControl = null;
         }
 
         // Вернуться в главное меню
