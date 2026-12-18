@@ -19,32 +19,79 @@ namespace Zmeika_Anohin
         public RecordsForm()
         {
             Text = "Рекорды";
-            Size = new Size(450, 400);
+            ClientSize = new Size(1000, 600);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.DarkSeaGreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
+            BackColor = Color.FromArgb(35, 55, 35);
+
+            // Используем тот же фон, что и в главном меню.
+            string backgroundPath = Path.Combine(
+                Application.StartupPath,
+                "Textures/menu_bg.png"
+            );
+
+            if (File.Exists(backgroundPath))
+            {
+                BackgroundImage = Image.FromFile(backgroundPath);
+                BackgroundImageLayout = ImageLayout.Stretch;
+            }
+
+            // Центральная панель с заголовком и рекордами.
+            Panel recordsPanel = new Panel();
+            recordsPanel.Location = new Point(200, 55);
+            recordsPanel.Size = new Size(600, 490);
+            recordsPanel.BackColor = Color.FromArgb(225, 35, 55, 35);
+            recordsPanel.BorderStyle = BorderStyle.FixedSingle;
 
             Label title = new Label();
             title.Text = "ЛУЧШИЕ РЕЗУЛЬТАТЫ";
-            title.Font = new Font("Arial", 16, FontStyle.Bold);
+            title.Font = new Font("Consolas", 25, FontStyle.Bold);
+            title.ForeColor = Color.White;
+            title.BackColor = Color.FromArgb(55, 75, 45);
             title.TextAlign = ContentAlignment.MiddleCenter;
-            title.Location = new Point(20, 15);
-            title.Size = new Size(390, 40);
+            title.Location = new Point(35, 25);
+            title.Size = new Size(530, 55);
 
-            recordsList.Location = new Point(30, 70);
-            recordsList.Size = new Size(370, 220);
-            recordsList.Font = new Font("Arial", 11);
+            recordsList.Location = new Point(45, 105);
+            recordsList.Size = new Size(510, 285);
+            recordsList.Font = new Font("Consolas", 12, FontStyle.Bold);
+            recordsList.ForeColor = Color.White;
+            recordsList.BackColor = Color.FromArgb(35, 45, 35);
+            recordsList.BorderStyle = BorderStyle.FixedSingle;
+            recordsList.IntegralHeight = false;
+            recordsList.HorizontalScrollbar = true;
 
-            closeButton.Text = "Назад";
-            closeButton.Location = new Point(145, 310);
-            closeButton.Size = new Size(150, 35);
-            closeButton.Font = new Font("Arial", 11);
+            closeButton.Text = "◀  НАЗАД";
+            closeButton.Location = new Point(175, 415);
+            closeButton.Size = new Size(250, 50);
+            closeButton.Font = new Font("Consolas", 16, FontStyle.Bold);
+            closeButton.ForeColor = Color.White;
+            closeButton.BackColor = Color.FromArgb(105, 105, 105);
+            closeButton.FlatStyle = FlatStyle.Flat;
+            closeButton.FlatAppearance.BorderColor = Color.FromArgb(25, 25, 25);
+            closeButton.FlatAppearance.BorderSize = 4;
+            closeButton.Cursor = Cursors.Hand;
+
+            Color normalColor = closeButton.BackColor;
+
+            closeButton.MouseEnter += (sender, e) =>
+            {
+                closeButton.BackColor = Color.FromArgb(140, 140, 140);
+            };
+
+            closeButton.MouseLeave += (sender, e) =>
+            {
+                closeButton.BackColor = normalColor;
+            };
+
             closeButton.Click += (sender, e) => Close();
 
-            Controls.Add(title);
-            Controls.Add(recordsList);
-            Controls.Add(closeButton);
+            recordsPanel.Controls.Add(title);
+            recordsPanel.Controls.Add(recordsList);
+            recordsPanel.Controls.Add(closeButton);
+
+            Controls.Add(recordsPanel);
 
             LoadRecords();
         }
@@ -67,13 +114,26 @@ namespace Zmeika_Anohin
             var records = File.ReadAllLines(path)
                 .Select(line => line.Split(';'))
                 .Where(parts => parts.Length == 3)
-                .Select(parts => new
+                .Select(parts =>
                 {
-                    Score = int.Parse(parts[0]),
-                    Apples = int.Parse(parts[1]),
-                    Date = parts[2]
+                    int score;
+                    int apples;
+
+                    if (!int.TryParse(parts[0], out score) ||
+                        !int.TryParse(parts[1], out apples))
+                    {
+                        return null;
+                    }
+
+                    return new
+                    {
+                        Score = score,
+                        Apples = apples,
+                        Date = parts[2]
+                    };
                 })
-                .OrderByDescending(r => r.Score)
+                .Where(record => record != null)
+                .OrderByDescending(record => record.Score)
                 .Take(10)
                 .ToList();
 
@@ -88,9 +148,9 @@ namespace Zmeika_Anohin
             foreach (var record in records)
             {
                 recordsList.Items.Add(
-                    place + ". Счёт: " + record.Score +
-                    " | Яблоки: " + record.Apples +
-                    " | " + record.Date
+                    place + ".  Счёт: " + record.Score +
+                    "  |  Яблоки: " + record.Apples +
+                    "  |  " + record.Date
                 );
 
                 place++;

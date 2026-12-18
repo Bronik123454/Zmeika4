@@ -34,6 +34,9 @@ namespace Zmeika_Anohin
         int width = 30;
         int height = 19;
 
+        // Дополнительный множитель скорости: 1 — ускорение, -1 — заморозка
+        int speedEffect = 0;
+
         int level = 1;
         int selectedLevel = 1;
 
@@ -43,6 +46,10 @@ namespace Zmeika_Anohin
 
         bool bonusActive = false;
         bool ghostActive = false;
+
+        // Сообщение о подобранном бонусе
+        string bonusMessage = "";
+        int bonusMessageTime = 0;
 
         int normalSpeed = 150;
 
@@ -188,7 +195,7 @@ namespace Zmeika_Anohin
 
             bonusTimer.Interval = 1000;
             bonusTimer.Tick += BonusTimer_Tick;
-
+            GameSettings.Load();
             StartGame();
         }
 
@@ -205,11 +212,37 @@ namespace Zmeika_Anohin
 
             gameOverPanel.Visible = false;
 
+            // Выбираем размер игрового поля из настроек
+            if (GameSettings.GridSize == 0)
+            {
+                width = 25;
+                height = 16;
+                cellSize = 33;
+            }
+            else if (GameSettings.GridSize == 2)
+            {
+                width = 35;
+                height = 22;
+                cellSize = 24;
+            }
+            else
+            {
+                width = 30;
+                height = 19;
+                cellSize = 28;
+            }
+
+            // Порталы располагаются относительно размера поля
+            portal1 = new Point(width / 10, height / 10);
+            portal2 = new Point(width - 3, height - 2);
+
             snake.Clear();
 
-            snake.Add(new Point(10, 10));
-            snake.Add(new Point(9, 10));
-            snake.Add(new Point(8, 10));
+            int centerX = width / 2;
+            int centerY = height / 2;
+            snake.Add(new Point(centerX, centerY));
+            snake.Add(new Point(centerX - 1, centerY));
+            snake.Add(new Point(centerX - 2, centerY));
 
             score = 0;
             apples = 0;
@@ -222,6 +255,7 @@ namespace Zmeika_Anohin
             else
                 normalSpeed = 100;
 
+            normalSpeed = normalSpeed * 100 / GameSettings.SpeedPercent;
             direction = 0;
 
             gameOver = false;
@@ -229,6 +263,7 @@ namespace Zmeika_Anohin
 
             effectTime = 0;
             ghostActive = false;
+            speedEffect = 0;
             timer.Interval = normalSpeed;
 
             scoreLabel.Text = "Счёт: 0";
@@ -249,28 +284,34 @@ namespace Zmeika_Anohin
             int length = snake.Count;
             snake.Clear();
 
-            int startX = 15;
-
-            if (level == 3)
-                startX = 13;
+            int startX = width / 2;
+            int startY = height / 2;
 
             for (int i = 0; i < length; i++)
             {
-                snake.Add(new Point(startX - i, 10));
+                snake.Add(new Point(startX - i, startY));
             }
 
             direction = 0;
 
             if (level == 3)
             {
-                for (int x = 5; x < 12; x++)
-                    obstacles.Add(new Point(x, 6));
+                int row1 = height / 3;
+                int row2 = height * 2 / 3;
+                int blockStart1 = width / 6;
+                int blockEnd1 = width * 2 / 5;
+                int blockStart2 = width * 3 / 5;
+                int blockEnd2 = width * 5 / 6;
+                int verticalX = width * 2 / 3;
 
-                for (int x = 18; x < 25; x++)
-                    obstacles.Add(new Point(x, 13));
+                for (int x = blockStart1; x < blockEnd1; x++)
+                    obstacles.Add(new Point(x, row1));
 
-                for (int y = 8; y < 13; y++)
-                    obstacles.Add(new Point(20, y));
+                for (int x = blockStart2; x < blockEnd2; x++)
+                    obstacles.Add(new Point(x, row2));
+
+                for (int y = height * 2 / 5; y < height * 3 / 5; y++)
+                    obstacles.Add(new Point(verticalX, y));
             }
 
             ClearBonus();
@@ -286,6 +327,36 @@ namespace Zmeika_Anohin
             CreateFood();
 
             Invalidate();
+        }
+
+        private void UpdateGameSpeed()
+        {
+            // Каждое съеденное яблоко постепенно ускоряет змейку.
+            double acceleration = 1.0 +
+                (apples * GameSettings.AccelerationPercent / 100.0);
+
+            int speed = (int)(normalSpeed / acceleration);
+
+            // Дополнительный эффект золотого яблока или заморозки.
+            if (speedEffect == 1)
+                speed = (int)(speed * 0.7);
+            else if (speedEffect == -1)
+                speed = (int)(speed * 1.7);
+
+            timer.Interval = Math.Max(45, speed);
+        }
+
+        private bool IsWallPassEnabled()
+        {
+            if (GameSettings.WallMode == 1)
+                return true;
+
+            if (GameSettings.WallMode == 2)
+                return false;
+
+            // Стандартные правила: первый уровень — телепортация,
+            // второй и третий — столкновение со стенами.
+            return level == 1;
         }
 
         private void UpdateApplesLabel()
@@ -366,8 +437,18 @@ namespace Zmeika_Anohin
                 if (effectTime <= 0)
                 {
                     ghostActive = false;
-                    timer.Interval = normalSpeed;
+                    speedEffect = 0;
+                    UpdateGameSpeed();
                 }
+            }
+
+            // Показываем название бонуса несколько секунд
+            if (bonusMessageTime > 0)
+            {
+                bonusMessageTime--;
+
+                if (bonusMessageTime <= 0)
+                    bonusMessage = "";
             }
 
             Invalidate();
@@ -376,14 +457,27 @@ namespace Zmeika_Anohin
         private void ApplyBonus(int type)
         {
             if (type == 1)
+                bonusMessage = "ЗОЛОТОЕ ЯБЛОКО! +50 ОЧКОВ";
+            else if (type == 2)
+                bonusMessage = "НОЖНИЦЫ! ЗМЕЙКА СТАЛА КОРОЧЕ";
+            else if (type == 3)
+                bonusMessage = "ЗАМОРОЗКА! ЗМЕЙКА ЗАМЕДЛЕНА";
+            else if (type == 4)
+                bonusMessage = "ПРИЗРАК! ПРОХОД СКВОЗЬ ХВОСТ";
+
+            bonusMessageTime = 3;
+
+            if (type == 1)
             {
                 score += 50;
                 apples++;
 
                 scoreLabel.Text = "Счёт: " + score;
+                UpdateApplesLabel();
 
                 effectTime = 5;
-                timer.Interval = 100;
+                speedEffect = 1;
+                UpdateGameSpeed();
             }
             else if (type == 2)
             {
@@ -397,7 +491,8 @@ namespace Zmeika_Anohin
             {
                 effectTime = 5;
                 ghostActive = false;
-                timer.Interval = 250;
+                speedEffect = -1;
+                UpdateGameSpeed();
             }
             else if (type == 4)
             {
@@ -425,7 +520,7 @@ namespace Zmeika_Anohin
             if (direction == 3)
                 head.Y++;
 
-            if (level == 1)
+            if (IsWallPassEnabled())
             {
                 if (head.X < 0) head.X = width - 1;
                 if (head.X >= width) head.X = 0;
@@ -492,6 +587,7 @@ namespace Zmeika_Anohin
                 scoreLabel.Text = "Счёт: " + score;
 
                 UpdateApplesLabel();
+                UpdateGameSpeed();
 
                 CreateFood();
                 TryCreateBonus();
@@ -722,6 +818,20 @@ namespace Zmeika_Anohin
                     DrawTile(g, snakeHeadTexture, snake[i], Brushes.LimeGreen);
                 else
                     DrawTile(g, snakeTexture, snake[i], Brushes.DarkGreen);
+
+                // Во время действия призрака окрашиваем змейку в фиолетовый
+                if (ghostActive)
+                {
+                    int sx = boardX + snake[i].X * cellSize;
+                    int sy = boardY + snake[i].Y * cellSize;
+
+                    using (SolidBrush purpleBrush =
+                        new SolidBrush(Color.FromArgb(155, 148, 0, 211)))
+                    {
+                        g.FillRectangle(purpleBrush, sx + 1, sy + 1,
+                            cellSize - 2, cellSize - 2);
+                    }
+                }
             }
 
             // Яблоко
@@ -745,6 +855,31 @@ namespace Zmeika_Anohin
 
                 using (Font bonusFont = new Font("Arial", 12, FontStyle.Bold))
                     g.DrawString(symbol, bonusFont, Brushes.White, bx + 5, by + 4);
+            }
+
+            // Сообщение о подобранном бонусе
+            if (bonusMessageTime > 0 && bonusMessage != "")
+            {
+                using (Font messageFont = new Font("Consolas", 16, FontStyle.Bold))
+                using (SolidBrush messageBackground =
+                    new SolidBrush(Color.FromArgb(210, 35, 25, 45)))
+                using (SolidBrush messageBrush = new SolidBrush(Color.White))
+                using (Pen messageBorder = new Pen(Color.MediumPurple, 3))
+                {
+                    SizeF textSize = g.MeasureString(bonusMessage, messageFont);
+                    float messageWidth = textSize.Width + 40;
+                    float messageX = boardX + (boardWidth - messageWidth) / 2;
+                    float messageY = boardY + 12;
+
+                    RectangleF messageRect = new RectangleF(
+                        messageX, messageY, messageWidth, 42);
+
+                    g.FillRectangle(messageBackground, messageRect);
+                    g.DrawRectangle(messageBorder, messageX, messageY,
+                        messageWidth, 42);
+                    g.DrawString(bonusMessage, messageFont, messageBrush,
+                        messageX + 20, messageY + 9);
+                }
             }
         }
 
