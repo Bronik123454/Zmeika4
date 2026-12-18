@@ -20,6 +20,20 @@ namespace Zmeika_Anohin
         List<Point> snake = new List<Point>();
         List<Point> obstacles = new List<Point>();
 
+        // Переключатели и ворота второго и третьего уровней
+        List<Point> redPlates = new List<Point>();
+        List<Point> bluePlates = new List<Point>();
+        List<Point> redGates = new List<Point>();
+        List<Point> blueGates = new List<Point>();
+
+        bool redGatesClosed = true;
+        bool blueGatesClosed = true;
+        bool portalForward = true;
+
+        // Таймер динамической перестройки арены третьего уровня
+        int arenaShiftCountdown = 18;
+        int arenaShiftDirection = 1;
+
         Point food;
         Point bonus;
 
@@ -247,6 +261,8 @@ namespace Zmeika_Anohin
             score = 0;
             apples = 0;
             level = selectedLevel;
+            arenaShiftCountdown = 18;
+            arenaShiftDirection = 1;
 
             if (level == 1)
                 normalSpeed = 150;
@@ -314,6 +330,9 @@ namespace Zmeika_Anohin
                     obstacles.Add(new Point(verticalX, y));
             }
 
+            SetupDynamicField();
+            arenaShiftCountdown = 18;
+
             ClearBonus();
 
             effectTime = 0;
@@ -322,11 +341,70 @@ namespace Zmeika_Anohin
 
             levelLabel.Text = "Уровень: " + level;
 
+            if (level >= 2)
+                helpLabel.Text = "WASD/стрелки — движение | Space — пауза | R — красная плита | B — синяя плита";
+            else
+                helpLabel.Text = "WASD или стрелки — движение | Space — пауза";
+
             UpdateApplesLabel();
 
             CreateFood();
 
             Invalidate();
+        }
+
+        private void SetupDynamicField()
+        {
+            redPlates.Clear();
+            bluePlates.Clear();
+            redGates.Clear();
+            blueGates.Clear();
+
+            redGatesClosed = true;
+            blueGatesClosed = true;
+            portalForward = true;
+
+            // Переключатели и ворота появляются со второго уровня.
+            if (level < 2)
+                return;
+
+            redPlates.Add(new Point(width / 4, height / 2));
+            bluePlates.Add(new Point(width * 3 / 4, height / 2));
+
+            redGates.Add(new Point(width / 2, Math.Max(1, height / 2 - 2)));
+            blueGates.Add(new Point(width / 2, Math.Min(height - 2, height / 2 + 2)));
+        }
+
+        private bool IsClosedGate(Point point)
+        {
+            return (redGatesClosed && redGates.Contains(point)) ||
+                   (blueGatesClosed && blueGates.Contains(point));
+        }
+
+        private void ActivatePressurePlate(Point head)
+        {
+            if (level < 2)
+                return;
+
+            bool activated = false;
+
+            if (redPlates.Contains(head))
+            {
+                redGatesClosed = !redGatesClosed;
+                activated = true;
+            }
+            else if (bluePlates.Contains(head))
+            {
+                blueGatesClosed = !blueGatesClosed;
+                activated = true;
+            }
+
+            if (activated)
+            {
+                // Каждая плита меняет направление односторонних порталов.
+                portalForward = !portalForward;
+                Invalidate();
+            }
         }
 
         private void UpdateGameSpeed()
@@ -375,6 +453,8 @@ namespace Zmeika_Anohin
             }
             while (snake.Contains(food) ||
                    obstacles.Contains(food) ||
+                   redPlates.Contains(food) || bluePlates.Contains(food) ||
+                   redGates.Contains(food) || blueGates.Contains(food) ||
                    (level == 3 &&
                    (food == portal1 || food == portal2)));
         }
@@ -396,6 +476,8 @@ namespace Zmeika_Anohin
             }
             while (snake.Contains(bonus) ||
                    obstacles.Contains(bonus) ||
+                   redPlates.Contains(bonus) || bluePlates.Contains(bonus) ||
+                   redGates.Contains(bonus) || blueGates.Contains(bonus) ||
                    bonus == food ||
                    (level == 3 &&
                    (bonus == portal1 || bonus == portal2)));
@@ -442,6 +524,18 @@ namespace Zmeika_Anohin
                 }
             }
 
+            // На третьем уровне арена перестраивается каждые 18 секунд.
+            if (level == 3)
+            {
+                arenaShiftCountdown--;
+
+                if (arenaShiftCountdown <= 0)
+                {
+                    ShiftArena();
+                    arenaShiftCountdown = 18;
+                }
+            }
+
             // Показываем название бонуса несколько секунд
             if (bonusMessageTime > 0)
             {
@@ -452,6 +546,70 @@ namespace Zmeika_Anohin
             }
 
             Invalidate();
+        }
+
+        private void ShiftArena()
+        {
+            if (level != 3 || obstacles.Count == 0)
+                return;
+
+            // Блоки лабиринта сдвигаются на одну клетку по горизонтали.
+            // Если новый маршрут занят змейкой или важным объектом,
+            // направление сдвига меняется на противоположное.
+            int directionStep = arenaShiftDirection;
+
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                List<Point> shifted = new List<Point>();
+                bool canShift = true;
+
+                foreach (Point block in obstacles)
+                {
+                    int newX = block.X + directionStep;
+
+                    // Перемещение внутри поля, не затрагивая внешнюю границу.
+                    if (newX < 1)
+                        newX = width - 2;
+                    else if (newX > width - 2)
+                        newX = 1;
+
+                    Point newBlock = new Point(newX, block.Y);
+
+                    if (snake.Contains(newBlock) ||
+                        newBlock == food ||
+                        (bonusActive && newBlock == bonus) ||
+                        redPlates.Contains(newBlock) ||
+                        bluePlates.Contains(newBlock) ||
+                        redGates.Contains(newBlock) ||
+                        blueGates.Contains(newBlock) ||
+                        newBlock == portal1 || newBlock == portal2)
+                    {
+                        canShift = false;
+                        break;
+                    }
+
+                    shifted.Add(newBlock);
+                }
+
+                if (canShift)
+                {
+                    obstacles.Clear();
+                    obstacles.AddRange(shifted);
+                    arenaShiftDirection = -directionStep;
+
+                    bonusMessage = "АРЕНА ПЕРЕСТРОЕНА!";
+                    bonusMessageTime = 3;
+                    Invalidate();
+                    return;
+                }
+
+                directionStep = -directionStep;
+            }
+
+            // Если оба направления заняты, пробуем перестроить арену позже.
+            arenaShiftDirection = -arenaShiftDirection;
+            bonusMessage = "АРЕНА НЕ МОЖЕТ СДВИНУТЬСЯ!";
+            bonusMessageTime = 2;
         }
 
         private void ApplyBonus(int type)
@@ -537,11 +695,15 @@ namespace Zmeika_Anohin
                 }
             }
 
+            // Проверяем нажимную плиту до перемещения через портал.
+            ActivatePressurePlate(head);
+
+            // Односторонние порталы: направление меняется после активации плиты.
             if (level == 3)
             {
-                if (head == portal1)
+                if (portalForward && head == portal1)
                     head = portal2;
-                else if (head == portal2)
+                else if (!portalForward && head == portal2)
                     head = portal1;
             }
 
@@ -568,7 +730,7 @@ namespace Zmeika_Anohin
                 }
             }
 
-            if (obstacles.Contains(head))
+            if (obstacles.Contains(head) || IsClosedGate(head))
             {
                 EndGame();
                 return;
@@ -746,6 +908,34 @@ namespace Zmeika_Anohin
                 g.FillRectangle(fallback, x, y, cellSize, cellSize);
         }
 
+        private void DrawCellText(Graphics g, Point cell, string text, Color color)
+        {
+            int x = GetBoardX() + cell.X * cellSize;
+            int y = GetBoardY() + cell.Y * cellSize;
+
+            using (Font font = new Font("Arial", Math.Max(8, cellSize / 2), FontStyle.Bold))
+            using (SolidBrush brush = new SolidBrush(color))
+            {
+                SizeF size = g.MeasureString(text, font);
+                g.DrawString(text, font, brush,
+                    x + (cellSize - size.Width) / 2,
+                    y + (cellSize - size.Height) / 2);
+            }
+        }
+
+        private void DrawOpenGate(Graphics g, Point cell, Color color)
+        {
+            int x = GetBoardX() + cell.X * cellSize;
+            int y = GetBoardY() + cell.Y * cellSize;
+
+            using (Pen pen = new Pen(color, 3))
+            {
+                g.DrawRectangle(pen, x + 3, y + 3, cellSize - 6, cellSize - 6);
+                g.DrawLine(pen, x + 5, y + cellSize / 2,
+                    x + cellSize - 5, y + cellSize / 2);
+            }
+        }
+
         private void DrawGame(Graphics g)
         {
             int boardX = GetBoardX();
@@ -804,11 +994,55 @@ namespace Zmeika_Anohin
             foreach (Point block in obstacles)
                 DrawTile(g, stoneTexture, block, Brushes.Gray);
 
+            // Нажимные плиты и цветные ворота
+            if (level >= 2)
+            {
+                foreach (Point plate in redPlates)
+                {
+                    DrawTile(g, null, plate, Brushes.Firebrick);
+                    DrawCellText(g, plate, "R", Color.White);
+                }
+
+                foreach (Point plate in bluePlates)
+                {
+                    DrawTile(g, null, plate, Brushes.RoyalBlue);
+                    DrawCellText(g, plate, "B", Color.White);
+                }
+
+                foreach (Point gate in redGates)
+                {
+                    if (redGatesClosed)
+                        DrawTile(g, null, gate, Brushes.DarkRed);
+                    else
+                        DrawOpenGate(g, gate, Color.IndianRed);
+                }
+
+                foreach (Point gate in blueGates)
+                {
+                    if (blueGatesClosed)
+                        DrawTile(g, null, gate, Brushes.DarkBlue);
+                    else
+                        DrawOpenGate(g, gate, Color.DeepSkyBlue);
+                }
+            }
+
             // Порталы
             if (level == 3)
             {
                 DrawTile(g, portalTexture, portal1, Brushes.Blue);
                 DrawTile(g, portalTexture, portal2, Brushes.Blue);
+
+                string portalDirectionText = portalForward ? "→" : "←";
+                int px = GetBoardX() + (width / 2) * cellSize - 12;
+                int py = GetBoardY() + 4;
+
+                using (Font portalFont = new Font("Arial", 16, FontStyle.Bold))
+                    g.DrawString("ПОРТАЛЫ " + portalDirectionText,
+                        portalFont, Brushes.White, px, py);
+
+                using (Font shiftFont = new Font("Arial", 10, FontStyle.Bold))
+                    g.DrawString("ПЕРЕСТРОЙКА: " + arenaShiftCountdown + " сек.",
+                        shiftFont, Brushes.Gold, boardX + 8, boardY + 8);
             }
 
             // Змейка
