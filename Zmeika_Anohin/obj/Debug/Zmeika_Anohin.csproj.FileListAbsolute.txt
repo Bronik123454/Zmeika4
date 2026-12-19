@@ -118,3 +118,16 @@ D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.cspr
 D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.csproj.CoreCompileInputs.cache
 D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.exe
 D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.pdb
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Interop.WMPLib.dll
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\obj\Debug\Zmeika_Anohin.csproj.ResolveComReference.cache
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Music\background.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\eat.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\freeze.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\ghost.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\gold.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\lose.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\pause.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\portal.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\scissors.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\blue_plate.wav
+D:\Anohin\Zmeika_Anohin\Zmeika_Anohin\Zmeika_Anohin\bin\Debug\Sounds\red_plate.wav

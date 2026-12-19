@@ -5,7 +5,6 @@ using System.Windows.Forms;
 
 namespace Zmeika_Anohin
 {
-    // Общие настройки игры. Их смогут использовать Menu и MainForm.
     public static class GameSettings
     {
         public static int SpeedPercent = 100;
@@ -64,24 +63,16 @@ namespace Zmeika_Anohin
 
         public PixelSlider(int min, int max, int current)
         {
-            Minimum = min;
-            Maximum = max;
-            value = current;
-
-            Width = 430;
-            Height = 42;
-
+            Minimum = min; Maximum = max; value = current;
             SetStyle(
                 ControlStyles.AllPaintingInWmPaint |
                 ControlStyles.OptimizedDoubleBuffer |
                 ControlStyles.UserPaint |
+                ControlStyles.Selectable |
                 ControlStyles.SupportsTransparentBackColor,
-                true
-            );
-
-            BackColor = Color.Transparent;
-            TabStop = true;
-            Cursor = Cursors.Hand;
+                true);
+            Height = 42; Width = 430; BackColor = Color.Transparent;
+            TabStop = true; Cursor = Cursors.Hand;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -132,6 +123,7 @@ namespace Zmeika_Anohin
         {
             InitializeComponent();
             GameSettings.Load();
+            MusicPlayer.Initialize();
             Text = "Настройки"; ClientSize = new Size(1000, 600);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
@@ -169,11 +161,19 @@ namespace Zmeika_Anohin
             wallComboBox.SelectedIndex = GameSettings.WallMode; panel.Controls.Add(wallComboBox);
 
             musicCheckBox = new CheckBox { Text = GameSettings.MusicEnabled ? "МУЗЫКА ВКЛЮЧЕНА" : "МУЗЫКА ВЫКЛЮЧЕНА", Font = new Font("Consolas", 13, FontStyle.Bold), ForeColor = Color.White, BackColor = Color.Transparent, AutoSize = true, Location = new Point(55, 365), Checked = GameSettings.MusicEnabled };
-            musicCheckBox.CheckedChanged += (s, e) => musicCheckBox.Text = musicCheckBox.Checked ? "МУЗЫКА ВКЛЮЧЕНА" : "МУЗЫКА ВЫКЛЮЧЕНА";
+            musicCheckBox.CheckedChanged += (s, e) =>
+            {
+                musicCheckBox.Text = musicCheckBox.Checked ? "МУЗЫКА ВКЛЮЧЕНА" : "МУЗЫКА ВЫКЛЮЧЕНА";
+                MusicPlayer.SetEnabled(musicCheckBox.Checked);
+            };
             panel.Controls.Add(musicCheckBox);
             panel.Controls.Add(MakeLabel("ГРОМКОСТЬ МУЗЫКИ", 55, 395));
             volumeTrackBar = new PixelSlider(0, 100, GameSettings.MusicVolume) { Location = new Point(55, 420) };
-            volumeTrackBar.ValueChanged += (s, e) => volumeValueLabel.Text = volumeTrackBar.Value + "%";
+            volumeTrackBar.ValueChanged += (s, e) =>
+            {
+                volumeValueLabel.Text = volumeTrackBar.Value + "%";
+                MusicPlayer.SetVolume(volumeTrackBar.Value);
+            };
             panel.Controls.Add(volumeTrackBar); volumeValueLabel = MakeValueLabel(GameSettings.MusicVolume + "%", 530, 426); panel.Controls.Add(volumeValueLabel);
 
             Button save = MakeButton("СОХРАНИТЬ", 145, 485); save.Click += SaveButton_Click; panel.Controls.Add(save);
@@ -217,6 +217,8 @@ namespace Zmeika_Anohin
             GameSettings.GridSize = gridComboBox.SelectedIndex;
             GameSettings.WallMode = wallComboBox.SelectedIndex;
             GameSettings.Save();
+            MusicPlayer.SetVolume(GameSettings.MusicVolume);
+            MusicPlayer.SetEnabled(GameSettings.MusicEnabled);
             MessageBox.Show("Настройки сохранены!", "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

@@ -210,6 +210,7 @@ namespace Zmeika_Anohin
             bonusTimer.Interval = 1000;
             bonusTimer.Tick += BonusTimer_Tick;
             GameSettings.Load();
+            MusicPlayer.Initialize();
             StartGame();
         }
 
@@ -615,6 +616,15 @@ namespace Zmeika_Anohin
         private void ApplyBonus(int type)
         {
             if (type == 1)
+                SoundEffects.Play("gold");
+            else if (type == 2)
+                SoundEffects.Play("scissors");
+            else if (type == 3)
+                SoundEffects.Play("freeze");
+            else if (type == 4)
+                SoundEffects.Play("ghost");
+
+            if (type == 1)
                 bonusMessage = "ЗОЛОТОЕ ЯБЛОКО! +50 ОЧКОВ";
             else if (type == 2)
                 bonusMessage = "НОЖНИЦЫ! ЗМЕЙКА СТАЛА КОРОЧЕ";
@@ -702,9 +712,15 @@ namespace Zmeika_Anohin
             if (level == 3)
             {
                 if (portalForward && head == portal1)
+                {
                     head = portal2;
+                    SoundEffects.Play("portal");
+                }
                 else if (!portalForward && head == portal2)
+                {
                     head = portal1;
+                    SoundEffects.Play("portal");
+                }
             }
 
             bool eatFood = head == food;
@@ -743,6 +759,7 @@ namespace Zmeika_Anohin
 
             if (eatFood)
             {
+                SoundEffects.Play("eat");
                 score += 10;
                 apples++;
 
@@ -780,6 +797,7 @@ namespace Zmeika_Anohin
                 if (!gameOver)
                 {
                     paused = !paused;
+                    SoundEffects.Play("pause");
 
                     if (paused)
                     {
@@ -833,6 +851,10 @@ namespace Zmeika_Anohin
         // Показываем экран окончания игры
         private void EndGame()
         {
+            if (gameOver)
+                return;
+
+            SoundEffects.Play("lose");
             gameOver = true;
 
             timer.Stop();
